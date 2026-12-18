@@ -743,6 +743,7 @@ jobs:
           ESC_VERSION_FULL=$(printf '%s' "$VERSION_FULL" | sed 's/[&|\\/]/\\&/g')
           ESC_KSU_VERSION_TAG=$(printf '%s' "$KSU_VERSION_TAG" | sed 's/[&|\\/]/\\&/g')
 
+          if [ -f kernel/kbuild-config/version.mk ]; then
           if grep -q '^KSU_VERSION_FULL := ' kernel/kbuild-config/version.mk; then
             sed -i "s|^KSU_VERSION_FULL := .*|KSU_VERSION_FULL := $ESC_VERSION_FULL|" kernel/kbuild-config/version.mk
           else
@@ -760,6 +761,9 @@ jobs:
 
           if grep -q '^KSU_VERSION_API := ' kernel/kbuild-config/version.mk; then
             sed -i "s|^KSU_VERSION_API := .*|KSU_VERSION_API := $ESC_KSU_VERSION_TAG|" kernel/kbuild-config/version.mk
+          fi
+          else
+            echo "kernel/kbuild-config/version.mk not present; skip KSU version rewrite"
           fi
 
           KSU_VERSION=$(expr $(git rev-list --count "$KSU_MANAGER_BRANCH" 2>/dev/null || echo 13000) + 30996)
