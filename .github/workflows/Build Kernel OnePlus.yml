@@ -71,6 +71,11 @@ on:
         description: "Build pure kernel without KSU/SUSFS/AirFPS"
         required: true
         default: false
+      AIRFPS_HIDE:
+        type: boolean
+        description: "Apply AirFPS hide patch"
+        required: true
+        default: true
       SUSFS_CI:
         type: choice
         description: "SUSFS模块下载调用方向//SUSFS module branch"
@@ -851,7 +856,7 @@ jobs:
           check_rejects .
 
       - name: Apply AirFPS Hide Patch
-        if: ${{ github.event.inputs.STOCK_TEST != 'true' }}
+        if: ${{ github.event.inputs.STOCK_TEST != 'true' && github.event.inputs.AIRFPS_HIDE == 'true' }}
         run: |
           cd kernel_workspace/kernel_platform/common
           patch -p1 --forward < "${GITHUB_WORKSPACE}/kernel_workspace/Action-Build/patches/airfps_hide.patch"
