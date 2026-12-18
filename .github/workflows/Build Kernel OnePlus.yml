@@ -66,6 +66,11 @@ on:
           - oneplus_pad_3_pro
           - oneplus_pad_4
           - oneplus_ace6_ultra
+      STOCK_TEST:
+        type: boolean
+        description: "Build pure kernel without KSU/SUSFS/AirFPS"
+        required: true
+        default: false
       SUSFS_CI:
         type: choice
         description: "SUSFS模块下载调用方向//SUSFS module branch"
@@ -687,6 +692,7 @@ jobs:
           done
 
       - name: Add SukiSU Nova
+        if: ${{ github.event.inputs.STOCK_TEST != 'true' }}
         run: |
           cd kernel_workspace/kernel_platform
           KSU_META="${{ github.event.inputs.KSU_META }}"
@@ -777,6 +783,7 @@ jobs:
           fi
 
       - name: Apply Patches SukiSU Nova
+        if: ${{ github.event.inputs.STOCK_TEST != 'true' }}
         env:
           FILE: ${{ github.event.inputs.FILE }}
         run: |
@@ -844,6 +851,7 @@ jobs:
           check_rejects .
 
       - name: Apply AirFPS Hide Patch
+        if: ${{ github.event.inputs.STOCK_TEST != 'true' }}
         run: |
           cd kernel_workspace/kernel_platform/common
           patch -p1 --forward < "${GITHUB_WORKSPACE}/kernel_workspace/Action-Build/patches/airfps_hide.patch"
@@ -1056,6 +1064,7 @@ jobs:
           source "$GITHUB_WORKSPACE/kernel_workspace/Action-Build/scripts/defconfig_utils.sh"
           trap 'kcfg_inject_fake' EXIT
 
+          if [ "${{ github.event.inputs.STOCK_TEST }}" != "true" ]; then
           # SukiSU Nova配置
           kcfg_set "CONFIG_KSU=y"
 
@@ -1080,6 +1089,11 @@ jobs:
             kcfg_set "CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG=y"
             kcfg_set "CONFIG_KSU_SUSFS_OPEN_REDIRECT=y"
           else
+            kcfg_set "CONFIG_KSU_SUSFS=n"
+          fi
+          else
+            kcfg_set "CONFIG_KSU=n"
+            kcfg_set "CONFIG_KPM=n"
             kcfg_set "CONFIG_KSU_SUSFS=n"
           fi
 
