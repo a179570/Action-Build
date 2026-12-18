@@ -769,9 +769,11 @@ jobs:
           KSU_VERSION=$(expr $(git rev-list --count "$KSU_MANAGER_BRANCH" 2>/dev/null || echo 13000) + 30996)
           echo "KSUVER=$KSU_VERSION" >> $GITHUB_ENV
 
-          echo "::group::最终 version.mk 中版本信息及部分调试结果预览"
-          grep -nE '^(REPO_OWNER|REPO_NAME|REPO_BRANCH|KSU_VERSION_API|KSU_VERSION_FULL|VERSION_TAG|GIT_BIN|CURL_BIN)' kernel/kbuild-config/version.mk
-          echo "::endgroup::"
+          if [ -f kernel/kbuild-config/version.mk ]; then
+            echo "::group::最终 version.mk 中版本信息及部分调试结果预览"
+            grep -nE '^(REPO_OWNER|REPO_NAME|REPO_BRANCH|KSU_VERSION_API|KSU_VERSION_FULL|VERSION_TAG|GIT_BIN|CURL_BIN)' kernel/kbuild-config/version.mk
+            echo "::endgroup::"
+          fi
 
       - name: Apply Patches SukiSU Nova
         env:
