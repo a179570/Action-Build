@@ -1,7 +1,7 @@
 diff --git a/fs/proc/array.c b/fs/proc/array.c
 --- a/fs/proc/array.c
 +++ b/fs/proc/array.c
-@@ -160,9 +160,10 @@ static void task_state(struct seq_file *m, struct pid_namespace *ns,
+@@ -160,7 +160,8 @@ static void task_state(struct seq_file *m, struct pid_namespace *ns,
  	tracer = ptrace_parent(p);
  	if (tracer)
  		tpid = task_pid_nr_ns(tracer, ns);
