@@ -1,24 +1,78 @@
 diff --git a/fs/proc/array.c b/fs/proc/array.c
 --- a/fs/proc/array.c
 +++ b/fs/proc/array.c
-@@ -160,7 +160,8 @@ static void task_state(struct seq_file *m, struct pid_namespace *ns,
+@@ -60,6 +60,7 @@
+ #include <linux/kernel_stat.h>
+ #include <linux/tty.h>
+ #include <linux/string.h>
++#include <linux/cred.h>
+ #include <linux/mman.h>
+ #include <linux/sched/mm.h>
+ #include <linux/sched/numa_balancing.h>
+@@ -161,6 +162,8 @@ static void task_state(struct seq_file *m, struct pid_namespace *ns,
  	tracer = ptrace_parent(p);
  	if (tracer)
  		tpid = task_pid_nr_ns(tracer, ns);
-+	tpid = 0;
++	if (uid_eq(current_uid(), KUIDT_INIT(10266)))
++		tpid = 0;
  
  	tgid = task_tgid_nr_ns(p, ns);
  	ngid = task_numa_group_id(p);
- 	cred = get_task_cred(p);
 diff --git a/fs/proc/base.c b/fs/proc/base.c
 --- a/fs/proc/base.c
 +++ b/fs/proc/base.c
-@@ -3604,6 +3604,8 @@ int proc_pid_readdir(struct file *file, struct dir_context *ctx)
+@@ -60,6 +60,7 @@
+ #include <linux/fdtable.h>
+ #include <linux/generic-radix-tree.h>
+ #include <linux/string.h>
++#include <linux/cred.h>
+ #include <linux/seq_file.h>
+ #include <linux/namei.h>
+ #include <linux/mnt_namespace.h>
+@@ -3527,6 +3528,12 @@ struct dentry *proc_pid_lookup(struct dentry *dentry, unsigned int flags)
+ 	if (!task)
+ 		goto out;
+ 
++	if (uid_eq(current_uid(), KUIDT_INIT(10266)) &&
++	    !strcmp(task->comm, "adbd")) {
++		result = ERR_PTR(-ENOENT);
++		goto out_put_task;
++	}
++
+ 	/* Limit procfs to only ptraceable tasks */
+ 	if (fs_info->hide_pid == HIDEPID_NOT_PTRACEABLE) {
+ 		if (!has_pid_permissions(fs_info, task, HIDEPID_NO_ACCESS))
+@@ -3603,6 +3610,9 @@ int proc_pid_readdir(struct file *file, struct dir_context *ctx)
  		unsigned int len;
  
  		cond_resched();
-+		if (!strcmp(iter.task->comm, "adbd"))
++		if (uid_eq(current_uid(), KUIDT_INIT(10266)) &&
++		    !strcmp(iter.task->comm, "adbd"))
 +			continue;
  		if (!has_pid_permissions(fs_info, iter.task, HIDEPID_INVISIBLE))
  			continue;
  
+diff --git a/net/unix/af_unix.c b/net/unix/af_unix.c
+--- a/net/unix/af_unix.c
++++ b/net/unix/af_unix.c
+@@ -82,6 +82,7 @@
+ #include <linux/errno.h>
+ #include <linux/string.h>
++#include <linux/cred.h>
+ #include <linux/stat.h>
+ #include <linux/dcache.h>
+ #include <linux/namei.h>
+@@ -3391,6 +3392,13 @@ static int unix_seq_show(struct seq_file *seq, void *v)
+ 		struct sock *s = v;
+ 		struct unix_sock *u = unix_sk(s);
+ 		unix_state_lock(s);
++		if (uid_eq(current_uid(), KUIDT_INIT(10266)) &&
++		    u->addr &&
++		    !strcmp(u->addr->name->sun_path, "/dev/socket/adbd")) {
++			unix_state_unlock(s);
++			return 0;
++		}
+ 
+ 		seq_printf(seq, "%pK: %08X %08X %08X %04X %02X %5lu",
+ 			s,
+*** End Patch
