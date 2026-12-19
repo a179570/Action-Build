@@ -6,6 +6,8 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <thread>
+#include <unistd.h>
 
 #define LOG_TAG "AirFPSZygisk"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
@@ -63,18 +65,28 @@ public:
 
     void postAppSpecialize(const zygisk::AppSpecializeArgs *) override {
         if (!target_process || api == nullptr) return;
-        hook_lib("/proc/self/maps", "libtersafe2.so");
+        std::thread([this]() {
+            for (int i = 0; i < 300; ++i) {
+                if (hook_lib("/proc/self/maps", "libtersafe2.so")) {
+                    LOGI("libtersafe2 hook installed after %d tries", i);
+                    return;
+                }
+                usleep(100000);
+            }
+            LOGI("libtersafe2 not found within 30 seconds");
+        }).detach();
     }
 
 private:
     zygisk::Api *api = nullptr;
     JNIEnv *env = nullptr;
 
-    void hook_lib(const char *maps_path, const char *needle) {
+    bool hook_lib(const char *maps_path, const char *needle) {
         FILE *f = fopen(maps_path, "r");
-        if (f == nullptr) return;
+        if (f == nullptr) return false;
 
         char line[1024];
+        bool found = false;
         while (fgets(line, sizeof(line), f) != nullptr) {
             unsigned long start, end, offset, inode;
             char perms[8], path[512];
@@ -96,9 +108,11 @@ private:
             bool ok = api->pltHookCommit();
             LOGI("hook %s dev=%u:%u ino=%lu commit=%d", needle, major, minor,
                  inode, ok ? 1 : 0);
+            found = true;
             break;
         }
         fclose(f);
+        return found;
     }
 };
 
