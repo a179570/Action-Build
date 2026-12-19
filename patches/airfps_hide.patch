@@ -62,7 +62,7 @@ diff --git a/net/unix/af_unix.c b/net/unix/af_unix.c
  #include <linux/stat.h>
  #include <linux/dcache.h>
  #include <linux/namei.h>
-@@ -3391,6 +3392,13 @@ static int unix_seq_show(struct seq_file *seq, void *v)
+@@ -3391,6 +3392,12 @@ static int unix_seq_show(struct seq_file *seq, void *v)
  		struct sock *s = v;
  		struct unix_sock *u = unix_sk(s);
  		unix_state_lock(s);
@@ -75,4 +75,3 @@ diff --git a/net/unix/af_unix.c b/net/unix/af_unix.c
  
  		seq_printf(seq, "%pK: %08X %08X %08X %04X %02X %5lu",
  			s,
-*** End Patch
