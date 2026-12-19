@@ -12,18 +12,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install NDK
+      - name: Download NDK
         run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "ndk;27.2.12479018"
+          curl -fsSL -o ndk.zip https://dl.google.com/android/repository/android-ndk-r27b-linux.zip
+          unzip -q ndk.zip
 
       - name: Build arm64 Zygisk module
         run: |
           set -e
-          NDK="${ANDROID_SDK_ROOT}/ndk/27.2.12479018"
+          NDK="$PWD/android-ndk-r27b"
           CC="${NDK}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android29-clang++"
           mkdir -p zygisk_airfps/zygisk
           "${CC}" -shared -fPIC -O2 -std=c++17 \
