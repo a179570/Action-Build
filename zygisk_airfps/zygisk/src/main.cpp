@@ -1,12 +1,11 @@
 #include <android/log.h>
 #include <jni.h>
+#include <pthread.h>
 #include <sys/sysmacros.h>
 #include <sys/types.h>
 #include <zygisk.hpp>
 #include <cstdio>
 #include <cstring>
-#include <string>
-#include <thread>
 #include <unistd.h>
 
 #define LOG_TAG "AirFPSZygisk"
@@ -65,21 +64,27 @@ public:
 
     void postAppSpecialize(const zygisk::AppSpecializeArgs *) override {
         if (!target_process || api == nullptr) return;
-        std::thread([this]() {
-            for (int i = 0; i < 300; ++i) {
-                if (hook_lib("/proc/self/maps", "libtersafe2.so")) {
-                    LOGI("libtersafe2 hook installed after %d tries", i);
-                    return;
-                }
-                usleep(100000);
-            }
-            LOGI("libtersafe2 not found within 30 seconds");
-        }).detach();
+        pthread_t thread;
+        if (pthread_create(&thread, nullptr, hook_thread, this) == 0)
+            pthread_detach(thread);
     }
 
 private:
     zygisk::Api *api = nullptr;
     JNIEnv *env = nullptr;
+
+    static void *hook_thread(void *arg) {
+        auto *self = static_cast<AirFpsZygisk *>(arg);
+        for (int i = 0; i < 300; ++i) {
+            if (self->hook_lib("/proc/self/maps", "libtersafe2.so")) {
+                LOGI("libtersafe2 hook installed after %d tries", i);
+                return nullptr;
+            }
+            usleep(100000);
+        }
+        LOGI("libtersafe2 not found within 30 seconds");
+        return nullptr;
+    }
 
     bool hook_lib(const char *maps_path, const char *needle) {
         FILE *f = fopen(maps_path, "r");
