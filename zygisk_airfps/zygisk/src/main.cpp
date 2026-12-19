@@ -50,6 +50,7 @@ public:
     void onLoad(zygisk::Api *api, JNIEnv *env) override {
         this->api = api;
         this->env = env;
+        LOGI("onLoad");
     }
 
     void preAppSpecialize(zygisk::AppSpecializeArgs *args) override {
@@ -58,11 +59,14 @@ public:
         const char *name = env->GetStringUTFChars(args->nice_name, nullptr);
         if (name != nullptr) {
             target_process = strcmp(name, TARGET_PKG) == 0;
+            LOGI("preAppSpecialize package=%s target=%d", name,
+                 target_process ? 1 : 0);
             env->ReleaseStringUTFChars(args->nice_name, name);
         }
     }
 
     void postAppSpecialize(const zygisk::AppSpecializeArgs *) override {
+        LOGI("postAppSpecialize target=%d", target_process ? 1 : 0);
         if (!target_process || api == nullptr) return;
         pthread_t thread;
         if (pthread_create(&thread, nullptr, hook_thread, this) == 0)
@@ -75,6 +79,7 @@ private:
 
     static void *hook_thread(void *arg) {
         auto *self = static_cast<AirFpsZygisk *>(arg);
+        LOGI("hook thread started");
         for (int i = 0; i < 300; ++i) {
             if (self->hook_lib("/proc/self/maps", "libtersafe2.so")) {
                 LOGI("libtersafe2 hook installed after %d tries", i);
