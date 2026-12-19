@@ -23,7 +23,7 @@ jobs:
           NDK="$PWD/android-ndk-r27b"
           CC="${NDK}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android29-clang++"
           mkdir -p zygisk_airfps/zygisk
-          "${CC}" -shared -fPIC -O2 -std=c++17 \
+          "${CC}" -shared -fPIC -O2 -std=c++17 -nostdlib++ -fno-exceptions -fno-rtti \
             -Izygisk_airfps/zygisk/include \
             zygisk_airfps/zygisk/src/main.cpp \
             -llog -pthread -o zygisk_airfps/zygisk/arm64-v8a.so
