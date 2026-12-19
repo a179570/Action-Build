@@ -1,8 +1,8 @@
-#include <zygisk.hpp>
 #include <android/log.h>
 #include <jni.h>
 #include <sys/sysmacros.h>
 #include <sys/types.h>
+#include <zygisk.hpp>
 #include <cstdio>
 #include <cstring>
 #include <string>
