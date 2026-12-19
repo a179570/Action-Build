@@ -1,0 +1,6 @@
+id=airfps_zygisk
+name=AirFPS Zygisk Native Hider
+version=v0.1
+versionCode=1
+author=local
+description=Zygisk native property hook for air.FPS.MOBILE.fpsMProduct (service.adb.root / ro.debuggable).
