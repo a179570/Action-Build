@@ -1,0 +1,47 @@
+name: Build AirFPS Zygisk
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "ndk;27.2.12479018"
+
+      - name: Build arm64 Zygisk module
+        run: |
+          set -e
+          NDK="${ANDROID_SDK_ROOT}/ndk/27.2.12479018"
+          CC="${NDK}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android29-clang++"
+          mkdir -p zygisk_airfps/zygisk
+          "${CC}" -shared -fPIC -O2 -std=c++17 \
+            -Izygisk_airfps/zygisk/include \
+            zygisk_airfps/zygisk/src/main.cpp \
+            -llog -o zygisk_airfps/zygisk/arm64-v8a.so
+          file zygisk_airfps/zygisk/arm64-v8a.so
+
+      - name: Package module
+        run: |
+          cd zygisk_airfps
+          rm -f ../AirFPS-Zygisk.zip
+          zip -r ../AirFPS-Zygisk.zip module.prop zygisk/arm64-v8a.so
+          cd ..
+          unzip -l AirFPS-Zygisk.zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AirFPS-Zygisk
+          path: AirFPS-Zygisk.zip
