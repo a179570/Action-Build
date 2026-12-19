@@ -1,6 +1,6 @@
-id=airfps_zygisk
-name=AirFPS Zygisk Native Hider
+id=airfps_diag
+name=AirFPS Zygisk Diagnostic
 version=v0.1
 versionCode=1
 author=local
-description=Zygisk native property hook for air.FPS.MOBILE.fpsMProduct (service.adb.root / ro.debuggable).
+description=Minimal Zygisk diagnostic for air.FPS.MOBILE.fpsMProduct.
